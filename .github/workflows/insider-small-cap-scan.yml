@@ -1,0 +1,44 @@
+# Runs research code from kidcharlema9ne/insider-scanner (public) at a PINNED commit, using THIS repo's existing R2 secrets.
+# Added 29 Nov 2026 at Michael's request so no secrets have to be copied. Do not change the checkout to a branch name.
+name: "Insider research (C51): small-cap counts, NO returns"
+on:
+  workflow_dispatch:
+    inputs:
+      code_sha:
+        description: 'Commit SHA of kidcharlema9ne/insider-scanner whose research code to run (pinned; full 40-character SHA)'
+        required: true
+      refined_run_id:
+        description: 'refined-study run (with the C51 dv field) holding the year-* artifacts'
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  counts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kidcharlema9ne/insider-scanner
+          ref: ${{ inputs.code_sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install boto3 pyarrow pandas_market_calendars numpy
+      - run: python research/canonical/small_cap_scan.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: year-*
+          merge-multiple: true
+          path: reports/years
+          run-id: ${{ inputs.refined_run_id }}
+          github-token: ${{ github.token }}
+      - name: Counts only (no returns)
+        env:
+          PYTHONPATH: .
+        run: python -u research/canonical/small_cap_scan.py counts reports/years --out-dir reports/smallcap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: small_cap_lists
+          path: reports/smallcap
