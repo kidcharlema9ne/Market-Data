@@ -1,0 +1,79 @@
+# Runs research code from kidcharlema9ne/insider-scanner (public) at a PINNED commit, using THIS repo's existing R2 secrets.
+# Added 29 Nov 2026 at Michael's request so no secrets have to be copied. Do not change the checkout to a branch name.
+name: "Insider research (C51): small-cap CONFIRMING read, 2021-04-01 to 2025-12-31, ONE read"
+on:
+  workflow_dispatch:
+    inputs:
+      code_sha:
+        description: 'Commit SHA of kidcharlema9ne/insider-scanner whose research code to run (pinned; full 40-character SHA)'
+        required: true
+      counts_run_id:
+        description: 'small-cap-scan run holding the small_cap_lists artifact'
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  returns:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2021,2022,2023,2024,2025]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kidcharlema9ne/insider-scanner
+          ref: ${{ inputs.code_sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install boto3 pyarrow pandas_market_calendars
+      - uses: actions/download-artifact@v4
+        with:
+          name: small_cap_lists
+          path: reports/lists
+          run-id: ${{ inputs.counts_run_id }}
+          github-token: ${{ github.token }}
+      - name: Returns, ${{ matrix.year }} (refined_baseline.py year on small_cap_confirm.json ONLY)
+        env:
+          SMALLCAP_CONFIRM: '1'
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          PYTHONPATH: .
+        run: python -u research/canonical/refined_baseline.py year ${{ matrix.year }} --primary reports/lists/small_cap_confirm.json --out reports/returns_${{ matrix.year }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: returns-${{ matrix.year }}
+          path: reports/returns_${{ matrix.year }}.json
+  report:
+    needs: returns
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: kidcharlema9ne/insider-scanner
+          ref: ${{ inputs.code_sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install boto3 pyarrow pandas_market_calendars numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: small_cap_lists
+          path: reports/lists
+          run-id: ${{ inputs.counts_run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: returns-*
+          merge-multiple: true
+          path: reports
+      - env:
+          SMALLCAP_CONFIRM: '1'
+          PYTHONPATH: .
+        run: python -u research/canonical/small_cap_report.py confirm reports reports/lists/small_cap_confirm.json
