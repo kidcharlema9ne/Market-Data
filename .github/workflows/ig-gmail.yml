@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       report_date:
-        description: Official report date (YYYY-MM-DD)
-        required: true
+        description: Official report date (YYYY-MM-DD). Leave blank to use today's Eastern date.
+        required: false
       test:
         description: Label this message as a delivery test
         type: boolean
