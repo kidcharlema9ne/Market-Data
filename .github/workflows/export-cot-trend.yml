@@ -111,15 +111,15 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.sync.outputs.enabled == 'true'
         with:
-          repository: kidcharlema9ne/cot-history
+          repository: kidcharlema9ne/COT-Report
           ref: main
           token: ${{ secrets.COT_HISTORY_SYNC_TOKEN }}
-          path: cot-history
+          path: cot-report
       - name: Publish only the trend flags
         if: steps.sync.outputs.enabled == 'true'
         run: |
-          cp futures_sma20.json cot-history/data/futures_sma20.json
-          cd cot-history
+          cp futures_sma20.json cot-report/data/futures_sma20.json
+          cd cot-report
           git add data/futures_sma20.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh futures 20-day trend flags"
