@@ -1,0 +1,82 @@
+name: COT System morning exits and rolls
+on:
+  schedule:
+    - cron: '0 8 * * 1-5'
+      timezone: America/New_York
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cot-morning-alerts
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Identify Eastern trade date
+        id: day
+        run: echo "day=$(TZ=America/New_York date +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: receipt
+        with:
+          path: cot-morning-receipt
+          key: cot-morning-sent-v1-${{ steps.day.outputs.day }}
+      - uses: actions/checkout@v4
+        if: steps.receipt.outputs.cache-hit != 'true'
+        with:
+          repository: kidcharlema9ne/COT-System
+          ref: main
+          path: system
+          ssh-key: ${{ secrets.COT_SYSTEM_READ_KEY }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: steps.receipt.outputs.cache-hit != 'true'
+        with:
+          repository: kidcharlema9ne/CFTC-Data
+          path: cot
+          persist-credentials: false
+          sparse-checkout: data/raw/legacy_fut
+      - uses: actions/checkout@v4
+        if: steps.receipt.outputs.cache-hit != 'true'
+        with:
+          path: market
+          persist-credentials: false
+          sparse-checkout: prices
+      - name: Calculate morning actions
+        if: steps.receipt.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install -q pandas numpy
+          python system/scripts/cot_morning_alerts.py --prices market/prices/futures_recent.csv.gz --cot-dir cot --output morning.txt
+      - name: Deliver actionable reminders
+        if: steps.receipt.outputs.cache-hit != 'true'
+        env:
+          TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+          USER_KEY: ${{ secrets.PUSHOVER_USER }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import urlopen
+
+          lines = Path("morning.txt").read_text().splitlines()
+          batches = []
+          for line in lines:
+              if not batches or len(batches[-1]) + len(line) + 1 > 1000:
+                  batches.append(line)
+              else:
+                  batches[-1] += "\n" + line
+          for message in batches:
+              data = urlencode(dict(token=os.environ["TOKEN"], user=os.environ["USER_KEY"],
+                                    title="COT SYSTEM — MORNING ACTION", message=message)).encode()
+              with urlopen("https://api.pushover.net/1/messages.json", data=data, timeout=30) as response:
+                  if json.load(response).get("status") != 1:
+                      raise RuntimeError("Pushover declined the morning alert")
+          if batches and not any("missing" in line or "DATA DELAY" in line for line in lines):
+              Path("cot-morning-receipt").touch()
+          PY
+      - uses: actions/cache/save@v4
+        if: hashFiles('cot-morning-receipt') != '' && steps.receipt.outputs.cache-hit != 'true'
+        with:
+          path: cot-morning-receipt
+          key: cot-morning-sent-v1-${{ steps.day.outputs.day }}
