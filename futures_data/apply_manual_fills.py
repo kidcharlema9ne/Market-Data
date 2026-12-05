@@ -8,6 +8,8 @@ the older rows are multiplied by the contract ratio, the same rule daily_update.
 5 Dec 2026: the same hole was filled for PA, T6, ZR, OJ, ZO, LBS, DC, CSC (markets added to the COT System) from IBKR daily bars of the
 contract the vendor series matches (LBS = LBRH7; PA and ZO scaled to the vendor's rolled level). T6 (rand) uses IBKR USD.ZAR spot,
 inverted and scaled by 0.9972 (rows marked ibkr_spot_fill; no volume).
+RS, MET, BTC and MBT (added to the COT System 5 Dec 2026) were filled from IBKR daily bars; BTC and MBT use the Dec contract scaled
+by 0.99595 to the vendor's Nov contract level.
 Safety: only adds missing (symbol, file_date) rows; fill closes must be within 1 percent of the previous stored close (markets listed in
 manual_fill_anchors.csv instead must match the stored closes within 0.6 percent on both sides of the hole, with no day over 8 percent); after the roll the
 move across it must be under 0.5 percent; the old table is copied to futures_prices_current.before-manual-fill.parquet first; the roll is
