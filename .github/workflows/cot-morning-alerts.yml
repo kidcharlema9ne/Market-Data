@@ -1,8 +1,5 @@
 name: COT System morning exits and rolls
 on:
-  schedule:
-    - cron: '0 8 * * 1-5'
-      timezone: America/New_York
   workflow_dispatch:
 permissions:
   contents: read
