@@ -42,7 +42,7 @@ COLS = ["symbol", "open", "high", "low", "close", "volume", "file_date"]
 
 
 # Keep in step with ETF_MAP in the COT-System repo (scripts/cot_system_report.py). Add a ticker here to start tracking it.
-ETFS = ["BAL", "BNO", "CANE", "CORN", "CPER", "DIA", "EDV", "FXA", "FXB", "FXC", "FXE", "FXF", "FXY", "GLD", "IEF", "IEI", "IWM", "PPLT",
+ETFS = ["BAL", "BNO", "CANE", "CORN", "CPER", "DIA", "EDV", "EEM", "EFA", "FXA", "FXB", "FXC", "FXE", "FXF", "FXY", "GLD", "IEF", "IEI", "IWM", "MDY", "PPLT",
         "QQQ", "SHY", "SLV", "SOYB", "SPY", "TLT", "UGA", "UNG", "USO", "UUP", "VXX", "WEAT"]
 
 
