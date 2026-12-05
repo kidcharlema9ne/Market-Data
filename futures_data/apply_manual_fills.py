@@ -5,7 +5,10 @@ Why: the vendor's free window missed 2026-11-09..13 and Yahoo does not carry SR3
 refuse to score them. The bars come from the CME contract the vendor series follows (matched to the vendor's own numbers on the days both
 exist). On 2026-11-23 the vendor's SR1 series also jumped from the Dec 2026 to the Mar 2027 contract (-0.325 points) with no adjustment;
 the older rows are multiplied by the contract ratio, the same rule daily_update.py uses (rows with file_date <= last old day).
-Safety: only adds missing (symbol, file_date) rows; fill closes must be within 1 percent of the previous stored close; after the roll the
+5 Dec 2026: the same hole was filled for MME, MFS, RS, NIY, EW, BTC, MET (new COT System markets) from IBKR daily bars; BTC uses the
+Dec contract scaled by 0.99595 to the vendor's Nov contract level (rounded to 5 points).
+Safety: only adds missing (symbol, file_date) rows; fill closes must be within 1 percent of the previous stored close (markets listed in
+manual_fill_anchors.csv instead must match the stored closes within 0.6 percent on both sides of the hole, with no day over 8 percent); after the roll the
 move across it must be under 0.5 percent; the old table is copied to futures_prices_current.before-manual-fill.parquet first; the roll is
 recorded under manual_rolls in update_state.json so it is never applied twice (daily_update.py skips a vendor roll for the same market
 within 3 days of it). Writes updated=true/false to $GITHUB_OUTPUT.
@@ -29,6 +32,8 @@ BUCKET = "insider-research"
 KEY = "marketparquet/futures_current/futures_prices_current.parquet"
 BACKUP_KEY = "marketparquet/futures_current/futures_prices_current.before-manual-fill.parquet"
 HERE = os.path.dirname(os.path.abspath(__file__))
+ANCHOR_TOLERANCE = 0.006
+ANCHORED_MAX_MOVE = 0.08
 
 
 def set_output(**kv):
@@ -57,6 +62,37 @@ def vendor_roll(root, last_old_day):
     return None
 
 
+def check_anchors(table, symbols):
+    """Markets listed in manual_fill_anchors.csv: the fill source must reproduce the stored closes on days both have, on BOTH sides
+    of the hole. A real week-long hole can hold a large market move, so for these the 1 percent rule is replaced by this match."""
+    path = os.path.join(HERE, "manual_fill_anchors.csv")
+    if not os.path.exists(path):
+        return set()
+    anchors = pd.read_csv(path, dtype={"file_date": str})
+    fills = pd.read_csv(os.path.join(HERE, "manual_fills.csv"), dtype={"file_date": str})
+    passed = set()
+    for sym in symbols:
+        a = anchors[anchors["symbol"] == sym]
+        if a.empty:
+            continue
+        days = fills[fills["symbol"] == sym]["file_date"]
+        before = after = 0
+        for r in a.itertuples(index=False):
+            stored = table[(table["symbol"] == sym) & (table["file_date"] == r.file_date)]
+            if stored.empty:
+                continue
+            gap = r.source_close * r.scale / float(stored["close"].iloc[0]) - 1
+            if abs(gap) > ANCHOR_TOLERANCE:
+                sys.exit(f"{sym} {r.file_date}: fill source is {gap:+.2%} from the stored close; nothing written")
+            before += r.file_date < days.min()
+            after += r.file_date > days.max()
+        if before < 2 or after < 2:
+            sys.exit(f"{sym}: need at least 2 matching days on each side of the hole (found {before} before, {after} after); nothing written")
+        print(f"{sym}: fill source matches the stored series on {before} days before and {after} days after the hole")
+        passed.add(sym)
+    return passed
+
+
 def main():
     s3 = boto3.client("s3", endpoint_url=os.environ["R2_ENDPOINT_URL"], aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
                       aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"], region_name="auto")
@@ -74,9 +110,16 @@ def main():
     have = set(zip(table["symbol"], table["file_date"]))
     new = fills[[(s, d) not in have for s, d in zip(fills["symbol"], fills["file_date"])]].copy()
     print(f"{len(fills)} fill rows in the file, {len(new)} not yet in the table")
+    anchored = check_anchors(table, sorted(set(new["symbol"])))
     for r in new.itertuples(index=False):
         prev = table[(table["symbol"] == r.symbol) & (table["file_date"] < r.file_date)].sort_values("file_date").tail(1)
-        if prev.empty or abs(r.close / float(prev["close"].iloc[0]) - 1) > 0.01:
+        if r.symbol in anchored:
+            earlier = fills[(fills["symbol"] == r.symbol) & (fills["file_date"] < r.file_date)].sort_values("file_date").tail(1)
+            if len(earlier) and (prev.empty or earlier["file_date"].iloc[0] > prev["file_date"].iloc[0]):
+                prev = earlier
+            if prev.empty or abs(r.close / float(prev["close"].iloc[0]) - 1) > ANCHORED_MAX_MOVE:
+                sys.exit(f"{r.symbol} {r.file_date}: close {r.close} moves over {ANCHORED_MAX_MOVE:.0%} from the day before; nothing written")
+        elif prev.empty or abs(r.close / float(prev["close"].iloc[0]) - 1) > 0.01:
             sys.exit(f"{r.symbol} {r.file_date}: close {r.close} is over 1 percent from the previous stored close; nothing written")
         if not (r.low <= min(r.open, r.close) and r.high >= max(r.open, r.close)):
             sys.exit(f"{r.symbol} {r.file_date}: open/high/low/close inconsistent; nothing written")

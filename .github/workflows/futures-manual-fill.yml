@@ -1,4 +1,4 @@
-name: Manual futures fill (SR3 and SR1 2026-11-09..13, SR1 contract switch)
+name: Manual futures fill (2026-11-09..13 holes, SR1 contract switch)
 
 # One-off, safe to rerun: adds futures_data/manual_fills.csv rows and applies futures_data/manual_rolls.csv to the stitched table in R2,
 # then re-exports the recent file and the full-history release exactly like recent-prices.yml.
@@ -42,6 +42,6 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add prices/futures_recent.csv.gz
           git diff --cached --quiet && echo "nothing new" && exit 0
-          git commit -m "Manual fill: SR3 and SR1 refresh"
+          git commit -m "Manual fill refresh"
           git pull -q --rebase origin "$GITHUB_REF_NAME" || true
           git push
