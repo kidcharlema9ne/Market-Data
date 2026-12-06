@@ -58,7 +58,7 @@ Holes of 3+ weekdays ending in the last 90 days: 69 in 69 markets.
 | PJY | 2026-11-09 to 2026-11-13 (5) | no Yahoo data for PJY=F |
 | PRK | 2026-11-09 to 2026-11-13 (5) | no Yahoo data for PRK=F |
 | PSI | 2026-11-09 to 2026-11-13 (5) | no Yahoo data for PSI=F |
-| QG | 2026-11-09 to 2026-11-13 (5) | filled 5 days (scaled x1.0997, largest move 7.3%) |
+| QG | 2026-11-09 to 2026-11-13 (5) | rejected: Yahoo needs a +10.0% rescale (probably a different contract month) |
 | RM | 2026-11-09 to 2026-11-13 (5) | no Yahoo data for RM=F |
 | RP | 2026-11-09 to 2026-11-13 (5) | filled 5 days (scaled x1.0007, largest move 0.2%) |
 | RY | 2026-11-09 to 2026-11-13 (5) | filled 5 days (exact, largest move 0.4%) |
@@ -75,4 +75,4 @@ Holes of 3+ weekdays ending in the last 90 days: 69 in 69 markets.
 | ZRPA | 2026-11-09 to 2026-11-13 (5) | no Yahoo data for ZRPA=F |
 | ZTWA | 2026-11-09 to 2026-11-13 (5) | no Yahoo data for ZTWA=F |
 
-Markets filled: 16. Rows to add: 80.
+Markets filled: 15. Rows to add: 75.
