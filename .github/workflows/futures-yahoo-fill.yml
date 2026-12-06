@@ -1,0 +1,54 @@
+name: Futures holes - fill from Yahoo where it matches the vendor
+
+# Report-only on push to a claude/market-gap-audit-* branch. Run by hand with apply=true to write the filled days into the stitched table
+# in R2 (the old table is copied to futures_prices_current.before-yahoo-fill.parquet first), then re-export the recent file and release.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write the fills (true) or only report (false)'
+        default: 'false'
+  push:
+    branches: ['claude/market-gap-audit-*']
+    paths: ['.github/workflows/futures-yahoo-fill.yml', 'futures_data/fill_yahoo_gaps.py']
+permissions:
+  contents: write
+concurrency:
+  group: daily-prices
+  cancel-in-progress: false
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      APPLY: ${{ inputs.apply == 'true' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install boto3 pyarrow pandas yfinance
+      - name: Find holes and fill the ones Yahoo matches
+        id: fill
+        run: python futures_data/fill_yahoo_gaps.py
+      - name: Export the recent file and publish the full history
+        if: steps.fill.outputs.updated == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python futures_data/export_recent_futures.py
+          python futures_data/export_full_history.py
+          gh release view prices-latest >/dev/null 2>&1 || gh release create prices-latest --title "Latest futures price history" --notes "Overwritten by recent-prices.yml. Download futures_prices.parquet; no keys needed."
+          gh release upload prices-latest futures_prices.parquet --clobber
+      - name: Commit the report and recent file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add futures_data/auto_fill_report.md futures_data/auto_fill_rows.csv prices/futures_recent.csv.gz
+          git diff --cached --quiet && echo "nothing new" && exit 0
+          git commit -m "Yahoo gap fill report"
+          git pull -q --rebase origin "$GITHUB_REF_NAME" || true
+          git push
