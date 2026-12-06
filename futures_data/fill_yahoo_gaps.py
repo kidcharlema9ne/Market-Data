@@ -31,6 +31,7 @@ ANCHORS = 5
 SPREAD_MAX = 0.008
 SIDE_DIFF_MAX = 0.006
 MAX_MOVE = 0.10
+SCALE_MAX = 0.05   # a bigger rescale means Yahoo is on a different contract month; do not fill
 # vendor price symbol -> Yahoo root, where they differ (the reverse of the report's PRICE_ROOTS)
 YAHOO_ROOT = {"A6": "6A", "B6": "6B", "AD": "6C", "E6": "6E", "J1": "6J", "BR": "6L", "MP": "6M", "N6": "6N", "E1": "6S",
               "US": "ZB", "BTC": "BTC", "LBS": "LBR"}
@@ -108,6 +109,9 @@ def main():
             report.append(f"| {sym} | {tag} | Yahoo is not on the vendor's level (ratio {mb:.4f} before, {ma:.4f} after, spreads {spread_b:.4f}/{spread_a:.4f}) |")
             continue
         scale = (mb + ma) / 2
+        if abs(scale - 1) > SCALE_MAX:
+            report.append(f"| {sym} | {tag} | rejected: Yahoo needs a {scale - 1:+.1%} rescale (probably a different contract month) |")
+            continue
         exact = abs(scale - 1) < 0.0005
         if exact:
             scale = 1.0
