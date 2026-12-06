@@ -1,6 +1,6 @@
 # Yahoo gap fill
 
-Mode: report only (nothing written).
+Mode: APPLY.
 Holes of 3+ weekdays ending in the last 90 days: 69 in 69 markets.
 
 | market | hole | result |
