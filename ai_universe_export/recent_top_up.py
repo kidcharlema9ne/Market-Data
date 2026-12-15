@@ -9,7 +9,8 @@ Rules (the AI repo's data rules, spec section on data quality):
   * Every added row is labelled dataset = recent_top_up:<source>, so it is always visible where a price came from.
   * Continuity check: the source's closes on the last few vendor sessions must match the vendor's closes within 1 percent
     (catches split or dividend adjustment differences). If they do not match, that ticker is NOT topped up and the log says why.
-  * Tickers the vendor does not carry at all (no overlap to check) are left alone, as before.
+  * Tickers the vendor does not carry at all (no overlap to check) get their history (about two years) from the free chain alone,
+    labelled dataset = free_source:<source>, and coverage.json lists them as status free_source. One source per ticker, so no splicing.
   * Only settled sessions are added (never a running intraday price).
   * Idempotent: earlier top-up rows are removed and rebuilt each run, because export.py rewrites the newest vendor months.
 
@@ -44,6 +45,8 @@ CHAIN = [s for s in fe.SOURCES if s[0] in ("yahoo (query1)", "yahoo (query2)", "
 TOLERANCE = 0.01
 CHECK_SESSIONS = 5
 TAG = "recent_top_up"
+TAG_FULL = "free_source"  # tickers the vendor does not carry at all: whole history from the free chain
+TAGS = (TAG, TAG_FULL)
 
 
 def read_vendor(daily_dir):
@@ -56,7 +59,7 @@ def read_vendor(daily_dir):
         raise SystemExit("no vendor files to top up")
     allrows = pd.concat(frames, ignore_index=True)
     allrows["date"] = allrows["date"].astype(str).str[:10]
-    is_top = allrows["dataset"].astype(str).str.startswith(TAG)
+    is_top = allrows["dataset"].astype(str).str.startswith(TAGS)
     return allrows[~is_top].reset_index(drop=True), frames
 
 
@@ -81,11 +84,21 @@ def main(universe_path, out_dir):
     vendor, _ = read_vendor(daily_dir)
     today = date.today()
     cutoff = expected_day(now_et(), NYSE_HOLIDAYS)
-    added, report = [], []
+    added, report, full_history = [], [], {}
     for sym in syms:
         v = vendor[vendor["symbol"] == sym].sort_values("date")
         if v.empty:
-            report.append(f"{sym}: not carried by the vendor, left alone")
+            source, df, notes = fetch_chain(sym, today, cutoff)
+            if df is None:
+                report.append(f"{sym}: not carried by the vendor and no free source passed ({'; '.join(notes)})")
+                continue
+            new = df.rename(columns={"file_date": "date"}).copy()
+            new.insert(0, "symbol", sym)
+            new["file_date"] = new["date"]
+            new["dataset"] = f"{TAG_FULL}:{source.split(' ')[0]}"
+            added.append(new[["symbol", "date", "open", "high", "low", "close", "volume", "file_date", "dataset"]])
+            full_history[sym] = {"source": source, "first": new["date"].iloc[0], "last": new["date"].iloc[-1], "rows": len(new)}
+            report.append(f"{sym}: not carried by the vendor; {len(new)} sessions {new['date'].iloc[0]}..{new['date'].iloc[-1]} from {source} (no vendor overlap to check)")
             continue
         last_vendor = v["date"].iloc[-1]
         source, df, notes = fetch_chain(sym, today, cutoff)
@@ -119,13 +132,20 @@ def main(universe_path, out_dir):
         path = os.path.join(daily_dir, f"{m}.csv.gz")
         base = pd.read_csv(path) if os.path.exists(path) else pd.DataFrame(columns=vendor.columns)
         if len(base):
-            base = base[~base["dataset"].astype(str).str.startswith(TAG)]
+            base = base[~base["dataset"].astype(str).str.startswith(TAGS)]
         part = pd.concat([base, top[top["date"].str[:7] == m]], ignore_index=True).sort_values(["symbol", "date"])
         buf = io.BytesIO()
         with gzip.GzipFile(fileobj=buf, mode="wb", mtime=0) as gz:
             gz.write(part.to_csv(index=False).encode())
         if not os.path.exists(path) or open(path, "rb").read() != buf.getvalue():
             open(path, "wb").write(buf.getvalue())
+    cov_path = os.path.join(out_dir, "coverage.json")
+    if full_history and os.path.exists(cov_path):
+        import json
+        cov = json.load(open(cov_path))
+        for sym, info in full_history.items():
+            cov["tickers"][sym] = {"status": "free_source", **info, "note": "not in MarketParquet; free-chain prices, labelled free_source in the daily files"}
+        json.dump(cov, open(cov_path, "w"), indent=1, sort_keys=True)
     for line in report:
         print(line)
     newest = top["date"].max() if len(top) else "none"
