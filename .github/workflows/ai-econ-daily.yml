@@ -1,0 +1,99 @@
+name: AI-Econ daily run (stock export, collection, report, alerts)
+
+# ONE job, started by ONE cron-job.org timer (2:00 pm America/New_York). Nothing here is started by GitHub itself:
+# no schedule, no chaining. It runs everything in a single pass:
+#   1. bring the MarketParquet stock and ETF files in R2 up to the newest session;
+#   2. export the AI research universe into a checkout of the PRIVATE AI-Economic-Intelligence repo
+#      (MarketParquet's license forbids public hosting of the bars, and this repo is public);
+#   3. run that repo's collectors, paper-trade update, report and alerts;
+#   4. push the results to the private repo.
+# This repo is public, so its Actions logs are public: steps 3 and 4 write their output to a log file inside the private
+# repo instead of the Actions log, and the Actions log only says whether each step worked.
+# Secrets: AI_REPO_TOKEN (fine-grained, AI-Economic-Intelligence only, Contents read and write) plus the existing
+# R2, MarketParquet, Pushover and Gmail secrets of this repo.
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 'First session to export (spec backfill start is 2019-01-01)'
+        default: '2019-01-01'
+      digest:
+        description: 'Also send the daily digest by Pushover and email (true or false). Alerts are always sent.'
+        default: 'false'
+permissions:
+  contents: read
+concurrency:
+  group: ai-econ-daily
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      MARKETPARQUET_API_KEY: ${{ secrets.MARKETPARQUET_API_KEY }}
+      R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Check the delivery token exists
+        env:
+          AI_REPO_TOKEN: ${{ secrets.AI_REPO_TOKEN }}
+        run: test -n "$AI_REPO_TOKEN" || { echo "::error::Add secret AI_REPO_TOKEN (fine-grained token, AI-Economic-Intelligence only, Contents read and write)"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: kidcharlema9ne/AI-Economic-Intelligence
+          token: ${{ secrets.AI_REPO_TOKEN }}
+          path: aiei
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q boto3 pyarrow pandas pyyaml -r aiei/requirements.txt
+      - name: 1. Bring the stock and ETF archive in R2 up to the vendor's newest session
+        run: |
+          set -e
+          year=$(date -u +%Y)
+          for a in stock_daily etf_daily; do
+            if [ "$(date -u +%m)" = "01" ] && [ "$(date -u +%d)" -le 7 ]; then
+              python marketparquet_archive_transfer.py "$a" "$((year - 1))" | tail -1
+            fi
+            python marketparquet_archive_transfer.py "$a" "$year" | tail -1
+          done
+      - name: 2. Export the AI universe into the private repo checkout
+        run: |
+          mkdir -p aiei/reports/latest
+          python ai_universe_export/export.py aiei/config/universe.yaml aiei/data/raw/market_data "${{ inputs.start || '2019-01-01' }}" \
+            > aiei/reports/latest/run_log.txt 2>&1 || { echo "::error::export failed; details in the private repo's reports/latest/run_log.txt"; exit 1; }
+          echo "export done"
+      - name: 3. Collect, analyse, report and alert (output kept in the private repo)
+        if: always()
+        working-directory: aiei
+        env:
+          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
+          GMAIL_ADDRESS: ${{ secrets.SPYQQQ_GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.SPYQQQ_GMAIL_APP_PASSWORD }}
+          REPORT_EMAIL_TO: ${{ secrets.SPYQQQ_EMAIL_TO }}
+          DAILY_DIGEST: ${{ inputs.digest || 'false' }}
+        run: |
+          test -f config/universe.yaml || exit 1
+          ok=1
+          for s in collectors/gpu_rentals/collect.py collectors/inference_prices/collect.py collectors/stock_prices/build.py \
+                   collectors/commentary/collect.py "trading/paper.py update" reports/build_report.py reports/deliver.py; do
+            echo "== $s" >> reports/latest/run_log.txt
+            python $s >> reports/latest/run_log.txt 2>&1 || { ok=0; echo "step failed: $s"; }
+          done
+          echo "pipeline finished (details in the private repo's reports/latest/run_log.txt)"
+          test $ok = 1
+      - name: 4. Push results to AI-Economic-Intelligence
+        if: always()
+        working-directory: aiei
+        run: |
+          test -d .git || exit 1
+          git config user.name "ai-econ-daily"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data reports analysts
+          git diff --cached --quiet && echo "nothing new" && exit 0
+          git commit -q -m "Daily run $(date -u +%F): stock prices, collection, report"
+          for i in 1 2 3; do git pull -q --rebase origin HEAD && git push -q origin HEAD && echo pushed && exit 0; sleep 10; done
+          exit 1
