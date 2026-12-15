@@ -9,8 +9,8 @@ name: AI-Econ daily run (stock export, collection, report, alerts)
 #   4. push the results to the private repo.
 # This repo is public, so its Actions logs are public: steps 3 and 4 write their output to a log file inside the private
 # repo instead of the Actions log, and the Actions log only says whether each step worked.
-# Secrets: AI_REPO_TOKEN (fine-grained, AI-Economic-Intelligence only, Contents read and write) plus the existing
-# R2, MarketParquet, Pushover and Gmail secrets of this repo.
+# Secrets: AI_REPO_DEPLOY_KEY (SSH private key; its public half is a write deploy key on AI-Economic-Intelligence only,
+# the same pattern as the SPY/QQQ and COT System read keys) plus the existing R2, MarketParquet, Pushover and Gmail secrets.
 on:
   workflow_dispatch:
     inputs:
@@ -35,15 +35,15 @@ jobs:
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
-      - name: Check the delivery token exists
+      - name: Check the delivery key exists
         env:
-          AI_REPO_TOKEN: ${{ secrets.AI_REPO_TOKEN }}
-        run: test -n "$AI_REPO_TOKEN" || { echo "::error::Add secret AI_REPO_TOKEN (fine-grained token, AI-Economic-Intelligence only, Contents read and write)"; exit 1; }
+          AI_REPO_DEPLOY_KEY: ${{ secrets.AI_REPO_DEPLOY_KEY }}
+        run: test -n "$AI_REPO_DEPLOY_KEY" || { echo "::error::Add secret AI_REPO_DEPLOY_KEY (SSH private key whose public half is a write deploy key on AI-Economic-Intelligence)"; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: kidcharlema9ne/AI-Economic-Intelligence
-          token: ${{ secrets.AI_REPO_TOKEN }}
+          ssh-key: ${{ secrets.AI_REPO_DEPLOY_KEY }}
           path: aiei
       - uses: actions/setup-python@v5
         with:
