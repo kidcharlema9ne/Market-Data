@@ -2,7 +2,9 @@ name: AI-Econ daily run (stock export, collection, report, alerts)
 
 # ONE job, started by ONE cron-job.org timer (2:00 pm America/New_York). Nothing here is started by GitHub itself:
 # no schedule, no chaining. It runs everything in a single pass:
-#   1. bring the MarketParquet stock and ETF files in R2 up to the newest session;
+#   1. bring the MarketParquet stock and ETF files in R2 up to the vendor's newest session (the plan lags about five weeks);
+#   1b. top up the sessions after that from the same free chain Market-Data already uses for its ETF and futures files, each row
+#       labelled with its source and checked against the vendor's closes;
 #   2. export the AI research universe into a checkout of the PRIVATE AI-Economic-Intelligence repo
 #      (MarketParquet's license forbids public hosting of the bars, and this repo is public);
 #   3. run that repo's collectors, paper-trade update, report and alerts;
@@ -65,6 +67,11 @@ jobs:
           python ai_universe_export/export.py aiei/config/universe.yaml aiei/data/raw/market_data "${{ inputs.start || '2019-01-01' }}" \
             > aiei/reports/latest/run_log.txt 2>&1 || { echo "::error::export failed; details in the private repo's reports/latest/run_log.txt"; exit 1; }
           echo "export done"
+      - name: 2b. Top up the sessions the MarketParquet plan does not deliver yet (same free chain as the ETF and futures files)
+        run: |
+          python ai_universe_export/recent_top_up.py aiei/config/universe.yaml aiei/data/raw/market_data \
+            >> aiei/reports/latest/run_log.txt 2>&1 || echo "::warning::price top-up failed; details in the private repo's reports/latest/run_log.txt"
+          echo "top-up step finished"
       - name: 3. Collect, analyse, report and alert (output kept in the private repo)
         if: always()
         working-directory: aiei
