@@ -1,0 +1,64 @@
+name: AI universe stock prices to AI-Economic-Intelligence
+
+# Keeps the MarketParquet stock and ETF archive in R2 current, then exports the AI research universe
+# (config/universe.yaml in the private AI-Economic-Intelligence repo) and pushes it THERE, never into this public repo:
+# MarketParquet's license forbids public hosting of the raw bars.
+# Started by cron-job.org before the AI repo's morning run (see scripts/setup_cron_jobs.py in that repo), or by hand.
+# Needs secret AI_REPO_TOKEN: a fine-grained GitHub token limited to kidcharlema9ne/AI-Economic-Intelligence, Contents read and write.
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 'First session to export (spec backfill start is 2019-01-01)'
+        default: '2019-01-01'
+permissions:
+  contents: read
+concurrency:
+  group: ai-universe-export
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MARKETPARQUET_API_KEY: ${{ secrets.MARKETPARQUET_API_KEY }}
+      R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Check the delivery token exists
+        env:
+          AI_REPO_TOKEN: ${{ secrets.AI_REPO_TOKEN }}
+        run: test -n "$AI_REPO_TOKEN" || { echo "::error::Add secret AI_REPO_TOKEN (fine-grained token, AI-Economic-Intelligence only, Contents read and write)"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: kidcharlema9ne/AI-Economic-Intelligence
+          token: ${{ secrets.AI_REPO_TOKEN }}
+          path: aiei
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install boto3 pyarrow pandas pyyaml
+      - name: Bring the stock and ETF archive in R2 up to the vendor's newest session
+        run: |
+          set -e
+          year=$(date -u +%Y)
+          for a in stock_daily etf_daily; do
+            if [ "$(date -u +%m)" = "01" ] && [ "$(date -u +%d)" -le 7 ]; then
+              python marketparquet_archive_transfer.py "$a" "$((year - 1))"
+            fi
+            python marketparquet_archive_transfer.py "$a" "$year"
+          done
+      - name: Export the AI universe into the private repo checkout
+        run: python ai_universe_export/export.py aiei/config/universe.yaml aiei/data/raw/market_data "${{ inputs.start || '2019-01-01' }}"
+      - name: Push to AI-Economic-Intelligence
+        working-directory: aiei
+        run: |
+          git config user.name "market-data-export"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/raw/market_data
+          git diff --cached --quiet && echo "nothing new" && exit 0
+          git commit -q -m "Stock prices from Market-Data export $(date -u +%F)"
+          for i in 1 2 3; do git pull -q --rebase origin HEAD && git push -q origin HEAD && exit 0; sleep 10; done
+          exit 1
