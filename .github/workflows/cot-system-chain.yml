@@ -1,0 +1,174 @@
+name: COT System chain (report, then email)
+
+# Started only by cron-job.org (no GitHub schedule), every 15 minutes. When nothing is new it stops in a few seconds (this repo is public, so the idle runs cost nothing).
+# It looks at two things: the newest CFTC data commit (CFTC-Data, data folder) and the newest prices commit (this repo, prices folder). If either is different from what it last handled it:
+#   1. starts the COT System report in the private COT-System repo (edition=auto) and waits for it to finish,
+#   2. starts the COT System delivery workflow in this repo (test=false) and waits for it to finish.
+# Both of those are safe to repeat: the report publishes only a new edition and the delivery sends each edition only once.
+# A failed attempt is tried again on the next tick, up to 3 tries for the same data, then it waits for the data to change.
+# Needs ONE secret in this repo: CHAIN_TOKEN (a GitHub token with Actions read and write on COT-System). Without it this workflow does nothing and says so.
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "true = run the chain now even if nothing is new (a test run)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: cot-system-chain
+  cancel-in-progress: false
+
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Look at what is new
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHAIN_TOKEN: ${{ secrets.CHAIN_TOKEN }}
+        run: |
+          if [ -z "$CHAIN_TOKEN" ]; then
+            echo "::notice::CHAIN_TOKEN is not saved in this repo yet, so the chain is waiting. Nothing was started."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cftc=$(gh api "repos/kidcharlema9ne/CFTC-Data/commits?path=data&per_page=1" --jq '.[0].sha' | cut -c1-12) || cftc=""
+          prices=$(gh api "repos/kidcharlema9ne/Market-Data/commits?path=prices&per_page=1" --jq '.[0].sha' | cut -c1-12) || prices=""
+          if [ -z "$cftc" ] || [ -z "$prices" ]; then
+            echo "::warning::Could not read the newest CFTC or prices commit; trying again on the next tick."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "go=check" >> "$GITHUB_OUTPUT"
+          echo "key=cftc-$cftc-prices-$prices" >> "$GITHUB_OUTPUT"
+          echo "Newest CFTC data commit: $cftc. Newest prices commit: $prices."
+          mkdir -p chain-marker && echo "$cftc $prices" > chain-marker/marker.txt
+
+      - name: Was this data already handled?
+        id: done
+        if: steps.state.outputs.go == 'check' && inputs.force != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: chain-marker
+          key: cot-chain-done-${{ steps.state.outputs.key }}
+          lookup-only: true
+
+      - name: Tries so far for this data (1)
+        id: try1
+        if: steps.state.outputs.go == 'check' && inputs.force != 'true' && steps.done.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: chain-marker
+          key: cot-chain-try1-${{ steps.state.outputs.key }}
+          lookup-only: true
+
+      - name: Tries so far for this data (2)
+        id: try2
+        if: steps.state.outputs.go == 'check' && inputs.force != 'true' && steps.done.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: chain-marker
+          key: cot-chain-try2-${{ steps.state.outputs.key }}
+          lookup-only: true
+
+      - name: Tries so far for this data (3)
+        id: try3
+        if: steps.state.outputs.go == 'check' && inputs.force != 'true' && steps.done.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: chain-marker
+          key: cot-chain-try3-${{ steps.state.outputs.key }}
+          lookup-only: true
+
+      - name: Decide
+        id: decide
+        if: steps.state.outputs.go == 'check'
+        env:
+          FORCE: ${{ inputs.force }}
+          DONE: ${{ steps.done.outputs.cache-hit }}
+          TRY1: ${{ steps.try1.outputs.cache-hit }}
+          TRY2: ${{ steps.try2.outputs.cache-hit }}
+          TRY3: ${{ steps.try3.outputs.cache-hit }}
+        run: |
+          if [ "$FORCE" = "true" ]; then
+            echo "Forced test run."
+            echo "go=true" >> "$GITHUB_OUTPUT"; echo "attempt=0" >> "$GITHUB_OUTPUT"
+          elif [ "$DONE" = "true" ]; then
+            echo "Nothing new since the last finished chain. Stopping."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          elif [ "$TRY3" = "true" ]; then
+            echo "::warning::Three tries already failed for this data. Waiting for the data to change (or run this workflow by hand with force=true)."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            n=1
+            [ "$TRY1" = "true" ] && n=2
+            [ "$TRY2" = "true" ] && n=3
+            echo "Something is new. This is try $n."
+            echo "go=true" >> "$GITHUB_OUTPUT"; echo "attempt=$n" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Record this try
+        if: steps.decide.outputs.go == 'true' && steps.decide.outputs.attempt != '0'
+        uses: actions/cache/save@v4
+        with:
+          path: chain-marker
+          key: cot-chain-try${{ steps.decide.outputs.attempt }}-${{ steps.state.outputs.key }}
+
+      - name: Run the report, then the delivery
+        if: steps.decide.outputs.go == 'true'
+        env:
+          CHAIN_TOKEN: ${{ secrets.CHAIN_TOKEN }}
+          LOCAL_TOKEN: ${{ github.token }}
+        run: |
+          wait_run() {
+            local repo=$1 id=$2 tok=$3 r
+            for i in $(seq 1 120); do
+              r=$(GH_TOKEN="$tok" gh api "repos/$repo/actions/runs/$id" --jq '.status + ":" + (.conclusion // "")') || r="error:"
+              case "$r" in
+                completed:success) return 0 ;;
+                completed:*) echo "::error::Run $id in $repo ended as ${r#completed:}"; return 1 ;;
+              esac
+              sleep 15
+            done
+            echo "::error::Run $id in $repo did not finish within 30 minutes"
+            return 1
+          }
+          find_run() {
+            local repo=$1 file=$2 tok=$3 since=$4 id
+            for i in $(seq 1 30); do
+              id=$(GH_TOKEN="$tok" gh api "repos/$repo/actions/workflows/$file/runs?event=workflow_dispatch&per_page=10" \
+                --jq "[.workflow_runs[] | select(.created_at >= \"$since\")] | sort_by(.created_at) | last | .id // empty") || id=""
+              if [ -n "$id" ]; then echo "$id"; return 0; fi
+              sleep 10
+            done
+            return 1
+          }
+
+          echo "Step 1: COT System report (COT-System repo)"
+          since=$(date -u -d '-30 seconds' +%Y-%m-%dT%H:%M:%SZ)
+          echo '{"ref":"main","inputs":{"edition":"auto"}}' | GH_TOKEN="$CHAIN_TOKEN" gh api -X POST "repos/kidcharlema9ne/COT-System/actions/workflows/cot-system-report.yml/dispatches" --input -
+          rid=$(find_run kidcharlema9ne/COT-System cot-system-report.yml "$CHAIN_TOKEN" "$since") || { echo "::error::The report run never appeared."; exit 1; }
+          echo "Report run: https://github.com/kidcharlema9ne/COT-System/actions/runs/$rid"
+          wait_run kidcharlema9ne/COT-System "$rid" "$CHAIN_TOKEN" || exit 1
+
+          echo "Step 2: COT System delivery (this repo)"
+          since=$(date -u -d '-30 seconds' +%Y-%m-%dT%H:%M:%SZ)
+          echo '{"ref":"main","inputs":{"test":"false"}}' | GH_TOKEN="$LOCAL_TOKEN" gh api -X POST "repos/kidcharlema9ne/Market-Data/actions/workflows/cot-system-delivery.yml/dispatches" --input -
+          did=$(find_run kidcharlema9ne/Market-Data cot-system-delivery.yml "$LOCAL_TOKEN" "$since") || { echo "::error::The delivery run never appeared."; exit 1; }
+          echo "Delivery run: https://github.com/kidcharlema9ne/Market-Data/actions/runs/$did"
+          wait_run kidcharlema9ne/Market-Data "$did" "$LOCAL_TOKEN" || exit 1
+          echo "Both finished."
+
+      - name: Remember that this data is handled
+        if: success() && steps.decide.outputs.go == 'true' && steps.decide.outputs.attempt != '0'
+        uses: actions/cache/save@v4
+        with:
+          path: chain-marker
+          key: cot-chain-done-${{ steps.state.outputs.key }}
