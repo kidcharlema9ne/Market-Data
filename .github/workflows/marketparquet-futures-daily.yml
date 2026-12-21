@@ -1,22 +1,24 @@
 name: MarketParquet futures daily to R2
-# Backfill: run by hand (workflow_dispatch). Nightly: keeps the current year up to date.
+# Started only by cron-job.org or by hand (no GitHub schedule). mode=nightly (the default) keeps the current year up to date; mode=backfill transfers the whole `years` list.
 # Objects are written to marketparquet/futures_daily/{date}.parquet in bucket insider-research.
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'nightly = sync the current year (default, safe for a timer); backfill = transfer every year in the list below'
+        required: false
+        default: nightly
+        type: choice
+        options: [nightly, backfill]
       years:
         description: 'JSON list of years to transfer (futures start 2007-12-31)'
         required: false
         default: '[2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026]'
-  schedule:
-    # MarketParquet publishes each session by about midnight ET (04:00-05:00 UTC).
-    # Tue-Sat 06:15 UTC picks up the session that ended the evening before.
-    - cron: '15 6 * * 2-6'
 permissions:
   contents: read
 jobs:
   backfill:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'backfill'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -40,7 +42,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: python marketparquet_archive_transfer.py futures_daily "${{ matrix.year }}"
   nightly:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'workflow_dispatch' && inputs.mode != 'backfill'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:

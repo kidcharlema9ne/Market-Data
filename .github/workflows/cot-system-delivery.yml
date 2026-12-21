@@ -1,9 +1,7 @@
 name: COT System report delivery
 
+# Started only by cron-job.org (no GitHub schedule). Sends the saved COT System edition once per edition (see the check step); does nothing when there is nothing new.
 on:
-  schedule:
-    - cron: '20 2-9 * * 0,2,6'
-      timezone: America/New_York
   workflow_dispatch:
     inputs:
       test:
@@ -44,7 +42,7 @@ jobs:
           sparse-checkout: /reports/COT_System_Report_*.html
           sparse-checkout-cone-mode: false
 
-      - name: Check that this week’s report is published
+      - name: Check that there is a new edition to send
         id: report
         if: steps.access.outputs.ready == 'true'
         env:
@@ -52,26 +50,25 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, re
-          from datetime import datetime, timedelta
           from pathlib import Path
-          from zoneinfo import ZoneInfo
 
-          day = datetime.now(ZoneInfo("America/New_York")).date()
-          week = day - timedelta(days=(day.weekday() - 4) % 7)
           testing = os.environ["TEST"] == "true"
-          kind = "latest" if testing else "weekly"
+          kind = "latest" if testing else "edition"
           path = Path(f"reports/COT_System_Report_{kind}.html")
           if not path.is_file():
-              print("No qualifying report is published yet.")
+              print("No edition is published yet.")
               raise SystemExit(0)
-          text = path.read_text(encoding="utf-8")
-          if not testing:
-              marker = re.search(r'<body data-report-week="([0-9-]+)"', text)
-              if not marker or marker[1] != week.isoformat():
-                  print(f"Waiting for the edition for the week ending {week}.")
-                  raise SystemExit(0)
+          head = path.read_text(encoding="utf-8")[:4000]
+          marks = dict(re.findall(r'data-(cot-asof|price-date|release-date)="([0-9-]+)"', head))
+          if "cot-asof" not in marks or "price-date" not in marks:
+              print("The saved edition has no date markers; waiting for the next edition.")
+              raise SystemExit(0)
+          asof, prices, release = marks["cot-asof"], marks["price-date"], marks.get("release-date", "")
+          # One edition per (positioning date, price date). The evening build (prices through the day before) and the morning rebuild (release-day close) are two editions.
+          edition = f"{asof}_{prices}"
+          final = bool(release) and prices >= release
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              print("ready=true", f"week={week}", f"path={path}", sep="\n", file=out)
+              print("ready=true", f"week={edition}", f"asof={asof}", f"prices={prices}", f"final={'yes' if final else 'no'}", f"path={path}", sep="\n", file=out)
           PY
 
       - uses: actions/cache/restore@v4
@@ -110,6 +107,9 @@ jobs:
           RECIPIENT: ${{ secrets.SPYQQQ_EMAIL_TO }}
           REPORT_PATH: ${{ steps.report.outputs.path }}
           REPORT_WEEK: ${{ steps.report.outputs.week }}
+          REPORT_ASOF: ${{ steps.report.outputs.asof }}
+          REPORT_PRICES: ${{ steps.report.outputs.prices }}
+          REPORT_FINAL: ${{ steps.report.outputs.final }}
           TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
         run: |
           python3 - <<'PY'
@@ -121,8 +121,10 @@ jobs:
           path = Path(os.environ["REPORT_PATH"])
           week = os.environ["REPORT_WEEK"]
           test = os.environ["TEST"] == "true"
-          title = "[TEST] COT SYSTEM REPORT — HTML tables" if test else f"COT SYSTEM REPORT — week ending {week}"
-          text = "Delivery test using your latest saved report." if test else f"Your COT System report for the week ending {week} is ready."
+          asof, prices, final = os.environ["REPORT_ASOF"], os.environ["REPORT_PRICES"], os.environ["REPORT_FINAL"] == "yes"
+          kind = "final prices" if final else "evening edition, stops provisional"
+          title = "[TEST] COT SYSTEM REPORT — HTML tables" if test else f"COT SYSTEM REPORT — positioning of {asof} ({kind})"
+          text = "Delivery test using your latest saved report." if test else f"Your COT System report for the positioning of {asof} is ready (prices through {prices}; {kind})."
           msg = EmailMessage()
           msg["From"] = os.environ["ADDRESS"]
           msg["To"] = os.environ["RECIPIENT"]
@@ -157,6 +159,8 @@ jobs:
           TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
           USER_KEY: ${{ secrets.PUSHOVER_USER }}
           REPORT_WEEK: ${{ steps.report.outputs.week }}
+          REPORT_ASOF: ${{ steps.report.outputs.asof }}
+          REPORT_FINAL: ${{ steps.report.outputs.final }}
           TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
         run: |
           python3 - <<'PY'
@@ -172,7 +176,7 @@ jobs:
               "user": os.environ["USER_KEY"],
               "title": "[TEST] COT SYSTEM REPORT" if test else "COT SYSTEM REPORT",
               "message": ("Delivery test. The readable report is in your email." if test
-                          else f"Report ready for the week ending {week}. Open the email to read it."),
+                          else f"Report ready: positioning of {os.environ['REPORT_ASOF']} ({'final prices' if os.environ['REPORT_FINAL'] == 'yes' else 'evening edition, stops provisional'}). Open the email to read it."),
           }).encode()
           with urlopen("https://api.pushover.net/1/messages.json", data=payload, timeout=25) as response:
               if json.load(response).get("status") != 1:
