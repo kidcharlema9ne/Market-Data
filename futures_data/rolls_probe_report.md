@@ -2,13 +2,13 @@
 
 - api https://marketparquet.com/api/v1/meta/futures_rolls: HTTP 200, 541 bytes, starts b'{"file":"futures_rolls.parquet","columns":["root","roll_date'
   JSON keys: ['columns', 'covers', 'download_url', 'expires_in', 'file']
-  followed download_url: HTTP 200, 2944 bytes
+  followed download_url: HTTP 200, 3916 bytes
 
 Columns: ['root', 'roll_date', 'ratio', 'detected_at'] types ['string', 'string', 'double', 'string']
-Rows: 90
-Date column 'roll_date': oldest 2026-09-07, newest 2026-11-20; symbol column 'root'
+Rows: 156
+Date column 'roll_date': oldest 2026-09-07, newest 2026-12-18; symbol column 'root'
 
-## Rolls since 2026-10-01 (35)
+## Rolls since 2026-10-01 (101)
 
 - {"root": "GF", "roll_date": "2026-10-09", "ratio": 0.990681, "detected_at": "2026-10-10T03:56:46+00:00"}
 - {"root": "PRK", "roll_date": "2026-10-09", "ratio": 0.915105, "detected_at": "2026-10-10T03:56:46+00:00"}
@@ -33,7 +33,9 @@ Date column 'roll_date': oldest 2026-09-07, newest 2026-11-20; symbol column 'ro
 - {"root": "LBS", "roll_date": "2026-11-09", "ratio": 1.027776, "detected_at": "2026-11-10T04:58:30+00:00"}
 - {"root": "VX", "roll_date": "2026-11-09", "ratio": 0.936238, "detected_at": "2026-11-10T04:58:30+00:00"}
 - {"root": "VXM", "roll_date": "2026-11-09", "ratio": 0.936238, "detected_at": "2026-11-10T04:58:30+00:00"}
+- {"root": "KC", "roll_date": "2026-11-10", "ratio": 0.994826, "detected_at": "2026-12-10T11:43:20+00:00"}
 - {"root": "RB", "roll_date": "2026-11-11", "ratio": 0.984093, "detected_at": "2026-11-12T04:57:53+00:00"}
+- {"root": "FVSA", "roll_date": "2026-11-11", "ratio": 1.010997, "detected_at": "2026-12-10T11:43:20+00:00"}
 - {"root": "CL", "roll_date": "2026-11-12", "ratio": 0.987299, "detected_at": "2026-11-13T04:57:34+00:00"}
 - {"root": "LE", "roll_date": "2026-11-13", "ratio": 1.018502, "detected_at": "2026-11-14T04:59:49+00:00"}
 - {"root": "MCL", "roll_date": "2026-11-13", "ratio": 0.98817, "detected_at": "2026-11-14T04:59:49+00:00"}
@@ -44,12 +46,77 @@ Date column 'roll_date': oldest 2026-09-07, newest 2026-11-20; symbol column 'ro
 - {"root": "HRC", "roll_date": "2026-11-18", "ratio": 1.037658, "detected_at": "2026-11-19T04:59:57+00:00"}
 - {"root": "KC", "roll_date": "2026-11-18", "ratio": 0.981856, "detected_at": "2026-11-19T04:59:57+00:00"}
 - {"root": "ZC", "roll_date": "2026-11-18", "ratio": 1.02798, "detected_at": "2026-11-19T04:59:57+00:00"}
+- {"root": "ZW", "roll_date": "2026-11-18", "ratio": 0.993337, "detected_at": "2026-12-10T11:43:20+00:00"}
 - {"root": "CB", "roll_date": "2026-11-20", "ratio": 1.115956, "detected_at": "2026-11-21T04:57:40+00:00"}
+- {"root": "QG", "roll_date": "2026-11-20", "ratio": 1.02333, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "BR", "roll_date": "2026-11-23", "ratio": 0.989228, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "CT", "roll_date": "2026-11-23", "ratio": 1.050598, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "HH", "roll_date": "2026-11-23", "ratio": 1.098806, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "KE", "roll_date": "2026-11-23", "ratio": 1.025221, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "NG", "roll_date": "2026-11-23", "ratio": 1.098806, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "QG", "roll_date": "2026-11-23", "ratio": 1.099727, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "SI", "roll_date": "2026-11-23", "ratio": 1.011905, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "SIL", "roll_date": "2026-11-23", "ratio": 1.011905, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "XC", "roll_date": "2026-11-23", "ratio": 1.032796, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "ZW", "roll_date": "2026-11-23", "ratio": 1.03091, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "B", "roll_date": "2026-11-24", "ratio": 0.969906, "detected_at": "2026-11-25T04:55:59+00:00"}
+- {"root": "BZ", "roll_date": "2026-11-24", "ratio": 0.969906, "detected_at": "2026-11-25T04:55:59+00:00"}
+- {"root": "GC", "roll_date": "2026-11-24", "ratio": 1.008298, "detected_at": "2026-11-25T04:55:59+00:00"}
+- {"root": "ZO", "roll_date": "2026-11-24", "ratio": 1.037063, "detected_at": "2026-11-25T04:55:59+00:00"}
+- {"root": "ZM", "roll_date": "2026-11-25", "ratio": 0.99462, "detected_at": "2026-11-26T04:58:33+00:00"}
+- {"root": "MGC", "roll_date": "2026-11-27", "ratio": 1.008144, "detected_at": "2026-11-28T04:57:04+00:00"}
+- {"root": "EBM", "roll_date": "2026-12-04", "ratio": 0.990663, "detected_at": "2026-12-05T04:57:46+00:00"}
+- {"root": "FBON", "roll_date": "2026-12-04", "ratio": 0.994589, "detected_at": "2026-12-05T04:57:46+00:00"}
+- {"root": "FBTP", "roll_date": "2026-12-04", "ratio": 0.994451, "detected_at": "2026-12-05T04:57:46+00:00"}
+- {"root": "FGBM", "roll_date": "2026-12-04", "ratio": 0.993561, "detected_at": "2026-12-05T04:57:46+00:00"}
+- {"root": "FOAT", "roll_date": "2026-12-04", "ratio": 0.992834, "detected_at": "2026-12-05T04:57:46+00:00"}
+- {"root": "RM", "roll_date": "2026-12-07", "ratio": 0.989305, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "C", "roll_date": "2026-12-09", "ratio": 1.044175, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "CNH", "roll_date": "2026-12-09", "ratio": 0.992582, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "E1", "roll_date": "2026-12-09", "ratio": 1.011414, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "EW", "roll_date": "2026-12-09", "ratio": 1.00792, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "FDIV", "roll_date": "2026-12-09", "ratio": 1.007068, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "FDXM", "roll_date": "2026-12-09", "ratio": 1.008418, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "FDXS", "roll_date": "2026-12-09", "ratio": 1.008418, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "FESX", "roll_date": "2026-12-09", "ratio": 1.0055, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "FSMX", "roll_date": "2026-12-09", "ratio": 1.005799, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "GSCI", "roll_date": "2026-12-09", "ratio": 0.986995, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "J1", "roll_date": "2026-12-09", "ratio": 1.007713, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "J7", "roll_date": "2026-12-09", "ratio": 1.007711, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "M2K", "roll_date": "2026-12-09", "ratio": 1.007836, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "MFS", "roll_date": "2026-12-09", "ratio": 1.007777, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "MNQ", "roll_date": "2026-12-09", "ratio": 1.010622, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "MP", "roll_date": "2026-12-09", "ratio": 0.994629, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "MURA", "roll_date": "2026-12-09", "ratio": 1.007428, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "PJY", "roll_date": "2026-12-09", "ratio": 0.99249, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "PRK", "roll_date": "2026-12-09", "ratio": 1.093391, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "PSI", "roll_date": "2026-12-09", "ratio": 1.007877, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "RTY", "roll_date": "2026-12-09", "ratio": 1.007836, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "SEK", "roll_date": "2026-12-09", "ratio": 1.00569, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "T6", "roll_date": "2026-12-09", "ratio": 0.994769, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "VX", "roll_date": "2026-12-09", "ratio": 1.019067, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "VXM", "roll_date": "2026-12-09", "ratio": 1.019067, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "XAF", "roll_date": "2026-12-09", "ratio": 1.007565, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "XAI", "roll_date": "2026-12-09", "ratio": 1.008685, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "ZTWA", "roll_date": "2026-12-09", "ratio": 1.01, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "RS", "roll_date": "2026-12-09", "ratio": 1.009258, "detected_at": "2026-12-11T04:54:55+00:00"}
+- {"root": "FVSA", "roll_date": "2026-12-11", "ratio": 1.145266, "detected_at": "2026-12-12T04:58:38+00:00"}
+- {"root": "CL", "roll_date": "2026-12-14", "ratio": 0.991591, "detected_at": "2026-12-15T04:56:54+00:00"}
+- {"root": "ES", "roll_date": "2026-12-14", "ratio": 1.009019, "detected_at": "2026-12-15T04:56:54+00:00"}
+- {"root": "MCL", "roll_date": "2026-12-14", "ratio": 0.991591, "detected_at": "2026-12-15T04:56:54+00:00"}
+- {"root": "NQ", "roll_date": "2026-12-14", "ratio": 1.010504, "detected_at": "2026-12-15T04:56:54+00:00"}
+- {"root": "ALI", "roll_date": "2026-12-15", "ratio": 0.976137, "detected_at": "2026-12-16T04:57:43+00:00"}
+- {"root": "MES", "roll_date": "2026-12-15", "ratio": 1.008939, "detected_at": "2026-12-16T04:57:43+00:00"}
+- {"root": "FDAX", "roll_date": "2026-12-16", "ratio": 1.008659, "detected_at": "2026-12-17T04:54:43+00:00"}
+- {"root": "YM", "roll_date": "2026-12-16", "ratio": 1.008082, "detected_at": "2026-12-17T04:54:43+00:00"}
+- {"root": "FMWO", "roll_date": "2026-12-17", "ratio": 1.011311, "detected_at": "2026-12-18T04:59:18+00:00"}
+- {"root": "HRC", "roll_date": "2026-12-18", "ratio": 1.026876, "detected_at": "2026-12-20T04:59:10+00:00"}
 
-## Rolls after 2026-11-06 in the 48 markets (10)
+## Rolls after 2026-11-06 in the 48 markets (32)
 
 - {"root": "GF", "roll_date": "2026-11-09", "ratio": 0.987746, "detected_at": "2026-11-10T04:58:30+00:00"}
 - {"root": "VX", "roll_date": "2026-11-09", "ratio": 0.936238, "detected_at": "2026-11-10T04:58:30+00:00"}
+- {"root": "KC", "roll_date": "2026-11-10", "ratio": 0.994826, "detected_at": "2026-12-10T11:43:20+00:00"}
 - {"root": "RB", "roll_date": "2026-11-11", "ratio": 0.984093, "detected_at": "2026-11-12T04:57:53+00:00"}
 - {"root": "CL", "roll_date": "2026-11-12", "ratio": 0.987299, "detected_at": "2026-11-13T04:57:34+00:00"}
 - {"root": "LE", "roll_date": "2026-11-13", "ratio": 1.018502, "detected_at": "2026-11-14T04:59:49+00:00"}
@@ -58,3 +125,24 @@ Date column 'roll_date': oldest 2026-09-07, newest 2026-11-20; symbol column 'ro
 - {"root": "HG", "roll_date": "2026-11-17", "ratio": 1.015814, "detected_at": "2026-11-18T04:58:06+00:00"}
 - {"root": "KC", "roll_date": "2026-11-18", "ratio": 0.981856, "detected_at": "2026-11-19T04:59:57+00:00"}
 - {"root": "ZC", "roll_date": "2026-11-18", "ratio": 1.02798, "detected_at": "2026-11-19T04:59:57+00:00"}
+- {"root": "ZW", "roll_date": "2026-11-18", "ratio": 0.993337, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "BR", "roll_date": "2026-11-23", "ratio": 0.989228, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "CT", "roll_date": "2026-11-23", "ratio": 1.050598, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "KE", "roll_date": "2026-11-23", "ratio": 1.025221, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "NG", "roll_date": "2026-11-23", "ratio": 1.098806, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "SI", "roll_date": "2026-11-23", "ratio": 1.011905, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "ZW", "roll_date": "2026-11-23", "ratio": 1.03091, "detected_at": "2026-11-24T11:42:29+00:00"}
+- {"root": "BZ", "roll_date": "2026-11-24", "ratio": 0.969906, "detected_at": "2026-11-25T04:55:59+00:00"}
+- {"root": "GC", "roll_date": "2026-11-24", "ratio": 1.008298, "detected_at": "2026-11-25T04:55:59+00:00"}
+- {"root": "ZM", "roll_date": "2026-11-25", "ratio": 0.99462, "detected_at": "2026-11-26T04:58:33+00:00"}
+- {"root": "E1", "roll_date": "2026-12-09", "ratio": 1.011414, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "J1", "roll_date": "2026-12-09", "ratio": 1.007713, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "MNQ", "roll_date": "2026-12-09", "ratio": 1.010622, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "MP", "roll_date": "2026-12-09", "ratio": 0.994629, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "RTY", "roll_date": "2026-12-09", "ratio": 1.007836, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "VX", "roll_date": "2026-12-09", "ratio": 1.019067, "detected_at": "2026-12-10T11:43:20+00:00"}
+- {"root": "CL", "roll_date": "2026-12-14", "ratio": 0.991591, "detected_at": "2026-12-15T04:56:54+00:00"}
+- {"root": "ES", "roll_date": "2026-12-14", "ratio": 1.009019, "detected_at": "2026-12-15T04:56:54+00:00"}
+- {"root": "NQ", "roll_date": "2026-12-14", "ratio": 1.010504, "detected_at": "2026-12-15T04:56:54+00:00"}
+- {"root": "MES", "roll_date": "2026-12-15", "ratio": 1.008939, "detected_at": "2026-12-16T04:57:43+00:00"}
+- {"root": "YM", "roll_date": "2026-12-16", "ratio": 1.008082, "detected_at": "2026-12-17T04:54:43+00:00"}
