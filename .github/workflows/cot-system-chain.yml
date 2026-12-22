@@ -1,7 +1,7 @@
 name: COT System chain (report, then email)
 
 # Started only by cron-job.org (no GitHub schedule), every 15 minutes. When nothing is new it stops in a few seconds (this repo is public, so the idle runs cost nothing).
-# It looks at two things: the newest CFTC data commit (CFTC-Data, data folder) and the newest prices commit (this repo, prices folder). If either is different from what it last handled it:
+# It looks at two things: the newest CFTC data commit (CFTC-Data, data folder) and the newest price dates (latest futures day and latest ETF day, read from the prices folder of this repo; the prices files are re-committed every few minutes even when nothing new arrived, so commits are not used). If either is different from what it last handled it:
 #   1. starts the COT System report in the private COT-System repo (edition=auto) and waits for it to finish,
 #   2. starts the COT System delivery workflow in this repo (test=false) and waits for it to finish.
 # Both of those are safe to repeat: the report publishes only a new edition and the delivery sends each edition only once.
@@ -28,6 +28,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
+      - name: Get the price files
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: prices
+          sparse-checkout-cone-mode: true
+
       - name: Look at what is new
         id: state
         env:
@@ -40,15 +46,29 @@ jobs:
             exit 0
           fi
           cftc=$(gh api "repos/kidcharlema9ne/CFTC-Data/commits?path=data&per_page=1" --jq '.[0].sha' | cut -c1-12) || cftc=""
-          prices=$(gh api "repos/kidcharlema9ne/Market-Data/commits?path=prices&per_page=1" --jq '.[0].sha' | cut -c1-12) || prices=""
+          prices=$(python3 - <<'PY'
+          import csv, gzip
+          def last(path, col):
+              best = ""
+              with gzip.open(path, "rt") as f:
+                  for row in csv.DictReader(f):
+                      v = row.get(col) or ""
+                      if v > best:
+                          best = v
+              return best
+          fut = last("prices/futures_recent.csv.gz", "file_date")
+          etf = last("prices/etf_recent.csv.gz", "file_date")
+          print("fut" + fut + "-etf" + etf)
+          PY
+          ) || prices=""
           if [ -z "$cftc" ] || [ -z "$prices" ]; then
-            echo "::warning::Could not read the newest CFTC or prices commit; trying again on the next tick."
+            echo "::warning::Could not read the newest CFTC data commit or the newest price dates; trying again on the next tick."
             echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "go=check" >> "$GITHUB_OUTPUT"
           echo "key=cftc-$cftc-prices-$prices" >> "$GITHUB_OUTPUT"
-          echo "Newest CFTC data commit: $cftc. Newest prices commit: $prices."
+          echo "Newest CFTC data commit: $cftc. Newest price dates: $prices."
           mkdir -p chain-marker && echo "$cftc $prices" > chain-marker/marker.txt
 
       - name: Was this data already handled?
