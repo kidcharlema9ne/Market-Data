@@ -2,7 +2,7 @@
 import yfinance as yf
 
 out = ["ticker,date,open,high,low,close,volume"]
-for t in ("MME=F", "MMEZ26.NYB", "MMEZ26.NYM", "MMEZ26.CME", "MMEH27.NYB", "MME=F.NYB", "MFS=F", "EMD=F"):
+for t in ("ES=F", "ALI=F", "MME=F", "MMEZ26.NYB", "MMEZ26.NYM", "MMEZ26.CME", "MMEH27.NYB", "MME=F.NYB", "MFS=F", "EMD=F"):
     try:
         for kw in (dict(start="2026-10-28", end="2026-11-25"), dict(period="3mo")):
             df = yf.Ticker(t).history(auto_adjust=False, **kw)
