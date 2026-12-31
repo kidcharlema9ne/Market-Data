@@ -5,3 +5,5 @@
 **Futures data.** For ANY futures task ("find my futures"), read [FUTURES_DATA.md](FUTURES_DATA.md) first: where the daily futures prices live (Cloudflare R2, readable only through GitHub Actions secrets in this repo), how to fetch them, and the standing rules for futures work.
 
 **Scope.** This repo holds market data and the alert senders only. The insider buying research study (code, decision log, shared log, findings) moved to `kidcharlema9ne/insider-scanner` on 22 Nov 2026; look there for anything about insider buying, Form 4 or SEC research.
+
+**Correlations / daily recaps.** Futures correlations are already calculated in [correlations/](correlations/README.md) (30-day, 90-day, 1-year). Look them up there; do not recalculate.

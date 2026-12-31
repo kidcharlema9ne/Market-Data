@@ -54,11 +54,14 @@ jobs:
         if: steps.gate.outputs.etf_needed == 'true' || inputs.force == 'true'
         continue-on-error: true
         run: python futures_data/fetch_etf_prices.py
+      - name: Correlation tables (correlations/), never fails the run
+        continue-on-error: true
+        run: python futures_data/build_correlations.py
       - name: Commit the price files
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add prices/futures_recent.csv.gz prices/etf_recent.csv.gz
+          git add prices/futures_recent.csv.gz prices/etf_recent.csv.gz correlations
           git diff --cached --quiet && echo "nothing new" && exit 0
           git commit -m "Daily prices refresh"
           git pull -q --rebase origin "$GITHUB_REF_NAME" || true
