@@ -107,6 +107,8 @@ Currency futures are quoted in dollars per unit, so 6J up means the yen is stron
 Micros use the full-size market: {", ".join(f"{k}={v}" for k, v in ALIASES.items())}.
 Stale markets: {", ".join(stale) or "none"}.
 
+Daily surprises (one market's move against another's): `SURPRISES.md` and `surprise_pairs.csv`, built by `futures_data/build_pair_surprise.py`.
+
 Built by `futures_data/build_correlations.py`, run by the `recent-prices.yml` job after each price update.
 """)
     print(f"{len(labels)} markets, prices through {newest.date()}, {len(table)} trading days, stale: {stale}")
