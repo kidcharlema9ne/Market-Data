@@ -41,5 +41,5 @@ If Michael says "go to GitHub and find my futures", this is the place. Repo: `ki
 - The one-off scripts `build_current_futures.py` and `stitch_current_futures.py` built the starting table (hard-coded to Nov 2026 dates); they are not the daily job.
 
 ## Futures correlations: look them up, do not recalculate (added 31 Dec 2026)
-- For any daily recap or "how correlated is X with Y": read [correlations/](correlations/README.md). `pairs.csv` (`grep '^ZN,' correlations/pairs.csv`) or `BY_MARKET.md`; 30-day, 90-day and 1-year (252 trading days). Check the "Prices through" date and say it.
+- For any daily recap or "how correlated is X with Y": read [correlations/](correlations/README.md). `pairs.csv` (`grep '^ZN,' correlations/pairs.csv`) or `BY_MARKET.md`; 1-month (21 trading days), 3-month (63) and 1-year (252). Check the "Prices through" date and say it.
 - Rebuilt by the `recent-prices.yml` job after the daily price update (`futures_data/build_correlations.py`). To add a market, add it to `MARKETS` in that script.

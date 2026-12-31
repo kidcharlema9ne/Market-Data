@@ -1,6 +1,6 @@
 """Build the futures correlation tables in correlations/ from prices/futures_recent.csv.gz (no keys needed).
 
-Correlation of daily close-to-close percent changes over the last 30, 90 and 252 trading days (252 = one year).
+Correlation of daily close-to-close percent changes over the last 21, 63 and 252 trading days (one month, three months, one year).
 Every window ends on the newest day in the price file. Each pair uses the days both markets traded; a pair needs
 at least 80 percent of the window, otherwise the cell is left blank. Micro contracts are not listed separately:
 they move with the full-size market (see ALIASES). Run by recent-prices.yml after the daily price update.
@@ -14,7 +14,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 PRICES = ROOT / "prices" / "futures_recent.csv.gz"
 OUT = ROOT / "correlations"
-WINDOWS = {"30d": 30, "90d": 90, "1y": 252}
+WINDOWS = {"1m": 21, "3m": 63, "1y": 252}
 MAX_GAP_DAYS = 5   # a change spanning a longer hole in the price file is not counted
 
 # (your symbol, price-file symbol, plain name)
@@ -74,19 +74,19 @@ def main():
     # one row per pair in both directions, so "grep '^ZN,'" returns every correlation for ZN
     with open(OUT / "pairs.csv", "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["market", "other", "corr_30d", "corr_90d", "corr_1y", "as_of"])
+        w.writerow(["market", "other", "corr_1m", "corr_3m", "corr_1y", "as_of"])
         for a in labels:
             for b in labels:
                 if a != b:
                     w.writerow([a, b] + [fmt(matrices[k].loc[a, b]) for k in WINDOWS] + [newest.date()])
 
     lines = ["# Closest relatives of each market", "",
-             f"Prices through {newest.date()}. Each number is 30 days / 90 days / 1 year. "
-             "Ranked by the 90-day figure. +1 means they move together, -1 means opposite, 0 means unrelated.", ""]
+             f"Prices through {newest.date()}. Each number is 1 month / 3 months / 1 year. "
+             "Ranked by the 3-month figure. +1 means they move together, -1 means opposite, 0 means unrelated.", ""]
     if stale:
         lines += [f"**Stale prices, do not trust:** {', '.join(stale)}", ""]
     for a in labels:
-        rank = matrices["90d"][a].drop(a).dropna().sort_values(ascending=False)
+        rank = matrices["3m"][a].drop(a).dropna().sort_values(ascending=False)
         show = lambda b: f"{b} " + " / ".join(fmt(matrices[k].loc[a, b]) or "n/a" for k in WINDOWS)
         lines += [f"## {a}: {names[a]}", "",
                   "Moves with: " + "; ".join(show(b) for b in rank.head(5).index), "",
@@ -97,11 +97,11 @@ def main():
 
 **Prices through {newest.date()}.** Look numbers up here; do not recalculate them.
 
-- `pairs.csv`: one row per pair with the 30-day, 90-day and 1-year figures. All of ZN: `grep '^ZN,' pairs.csv`
+- `pairs.csv`: one row per pair with the 1-month, 3-month and 1-year figures. All of ZN: `grep '^ZN,' pairs.csv`
 - `BY_MARKET.md`: for each market, the five it moves with most and the five it moves against most.
-- `matrix_30d.csv`, `matrix_90d.csv`, `matrix_1y.csv`: the full square grids.
+- `matrix_1m.csv`, `matrix_3m.csv`, `matrix_1y.csv`: the full square grids.
 
-Method: correlation of daily close-to-close percent changes; 30, 90 and 252 trading days. Blank = not enough data.
+Method: correlation of daily close-to-close percent changes; 1 month = 21 trading days, 3 months = 63, 1 year = 252. Blank = not enough data.
 Bonds are price changes, so a positive number with ZN means moving with bond prices (opposite to yields).
 Currency futures are quoted in dollars per unit, so 6J up means the yen is stronger.
 Micros use the full-size market: {", ".join(f"{k}={v}" for k, v in ALIASES.items())}.

@@ -2,11 +2,11 @@
 
 **Prices through 2026-12-30.** Look numbers up here; do not recalculate them.
 
-- `pairs.csv`: one row per pair with the 30-day, 90-day and 1-year figures. All of ZN: `grep '^ZN,' pairs.csv`
+- `pairs.csv`: one row per pair with the 1-month, 3-month and 1-year figures. All of ZN: `grep '^ZN,' pairs.csv`
 - `BY_MARKET.md`: for each market, the five it moves with most and the five it moves against most.
-- `matrix_30d.csv`, `matrix_90d.csv`, `matrix_1y.csv`: the full square grids.
+- `matrix_1m.csv`, `matrix_3m.csv`, `matrix_1y.csv`: the full square grids.
 
-Method: correlation of daily close-to-close percent changes; 30, 90 and 252 trading days. Blank = not enough data.
+Method: correlation of daily close-to-close percent changes; 1 month = 21 trading days, 3 months = 63, 1 year = 252. Blank = not enough data.
 Bonds are price changes, so a positive number with ZN means moving with bond prices (opposite to yields).
 Currency futures are quoted in dollars per unit, so 6J up means the yen is stronger.
 Micros use the full-size market: MES=ES, MNQ=NQ, M2K=RTY, MYM=YM, MBT=BTC, MCL=CL, MHNG=NG, QG=NG, MGC=GC, SIL=SI, MHG=HG.
