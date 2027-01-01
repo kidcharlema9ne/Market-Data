@@ -1,6 +1,6 @@
 # Futures correlation tables
 
-**Prices through 2026-12-30.** Look numbers up here; do not recalculate them.
+**Prices through 2026-12-31.** Look numbers up here; do not recalculate them.
 
 - `pairs.csv`: one row per pair with the 1-month, 3-month and 1-year figures. All of ZN: `grep '^ZN,' pairs.csv`
 - `BY_MARKET.md`: for each market, the five it moves with most and the five it moves against most.
