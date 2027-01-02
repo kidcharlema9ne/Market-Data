@@ -18,6 +18,6 @@
 | Platinum | Gold | +3.1 | +6.34% | +1.79% | +2.02% |
 | 5-year note | 1-month SOFR | -3.0 | -0.64% | -0.02% | -0.13% |
 | 5-year note | Japanese yen | -3.0 | -0.64% | -0.33% | -0.12% |
-| 2-year note | 1-month SOFR | -2.9 | -0.27% | -0.02% | -0.07% |
+| 3-month SOFR | Emerging market stocks | -2.9 | -0.05% | +0.03% | -0.00% |
 
-Every qualifying pair (176 rows, both directions) is in `surprise_pairs.csv`. All of platinum: `grep '^PL,' surprise_pairs.csv`. A pair that is missing did not qualify (63-day correlation under 0.6 or over 0.98, or no price for both that day).
+Every qualifying pair (188 rows, both directions) is in `surprise_pairs.csv`. All of platinum: `grep '^PL,' surprise_pairs.csv`. A pair that is missing did not qualify (63-day correlation under 0.6 or over 0.98, or no price for both that day).
