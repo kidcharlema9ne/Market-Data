@@ -14,6 +14,9 @@ on:
       force:
         description: 'Skip the price-level safety check and refresh everything (true or false)'
         default: 'false'
+      test_alert:
+        description: 'Send a labelled test of the missed-switch phone alert (true or false)'
+        default: 'false'
 permissions:
   contents: write
 concurrency:
@@ -60,11 +63,28 @@ jobs:
       - name: Pair surprise scores (correlations/), never fails the run
         continue-on-error: true
         run: python futures_data/build_pair_surprise.py
+      - name: Short-term rates - look for a contract switch the vendor did not adjust (changes no prices, never fails the run)
+        id: switch
+        continue-on-error: true
+        run: python futures_data/check_rate_switches.py
+      - name: Phone alert, only when a new one is found
+        if: steps.switch.outputs.new == 'true' || inputs.test_alert == 'true'
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+          USER_KEY: ${{ secrets.PUSHOVER_USER }}
+          FOUND: ${{ steps.switch.outputs.message }}
+          LABEL: ${{ inputs.test_alert == 'true' && '[TEST] ' || '' }}
+        run: |
+          curl -sS --fail --retry 3 --max-time 30 https://api.pushover.net/1/messages.json \
+            --form-string "token=$TOKEN" --form-string "user=$USER_KEY" \
+            --form-string "title=${LABEL}Futures prices: possible missed contract switch" \
+            --form-string "message=${FOUND:-Nothing found. This is only a test.} Ask Claude to check Market-Data before trusting signals in these markets." -o /dev/null
       - name: Commit the price files
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add prices/futures_recent.csv.gz prices/etf_recent.csv.gz correlations
+          git add prices/futures_recent.csv.gz prices/etf_recent.csv.gz correlations futures_data/rate_switch_flags.csv
           git diff --cached --quiet && echo "nothing new" && exit 0
           git commit -m "Daily prices refresh"
           git pull -q --rebase origin "$GITHUB_REF_NAME" || true
